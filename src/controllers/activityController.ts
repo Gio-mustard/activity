@@ -428,6 +428,25 @@ export async function deleteQuestion(activity: ActivityDoc, questionId: string) 
   return activity;
 }
 
+/**
+ * Vacia el banco completo.
+ *
+ * Se niega en vivo: la consola se queda sin nada que mostrar y el grupo
+ * entero sin juego, asi que el docente tiene que terminar la sesion primero.
+ * Devuelve cuantas borro para poder decirlo en pantalla.
+ */
+export async function clearQuestions(activity: ActivityDoc) {
+  if (activity.status === 'live') {
+    throw new ControllerError('No se puede vaciar el banco con la sesion en vivo. Termina la sesion primero.', 409);
+  }
+  const removed = activity.questions.length;
+  if (removed === 0) throw new ControllerError('El banco ya esta vacio.');
+  activity.questions = [];
+  activity.live.questionIndex = -1;
+  await activity.save();
+  return { removed };
+}
+
 /** Mueve una pregunta una posicion arriba (-1) o abajo (+1). */
 export async function moveQuestion(activity: ActivityDoc, questionId: string, direction: -1 | 1) {
   const index = activity.questions.findIndex((q) => String(q._id) === questionId);

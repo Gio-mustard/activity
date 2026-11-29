@@ -32,6 +32,8 @@ Dos cosas, ninguna de negocio:
 | `POST /api/admin/resolve` | Volver a una sala desde el inicio con el código de administrador (o el de sala) |
 | `GET · PATCH · DELETE /api/activities/[code]` | Leer, editar o borrar la actividad |
 | `POST /api/activities/[code]/questions` | Agregar pregunta |
+| `DELETE /api/activities/[code]/questions` | Vaciar el banco entero (no en vivo) |
+| `POST /api/activities/[code]/questions/import` | Alta de un lote desde un JSON |
 | `PATCH · DELETE · POST /api/activities/[code]/questions/[id]` | Editar, borrar, reordenar |
 | `PATCH /api/activities/[code]/teams/[id]` | Editar un equipo |
 | `POST /api/activities/[code]/reset` | Poner puntajes a cero |

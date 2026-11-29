@@ -34,6 +34,7 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<ActivitySnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [showTeamQr, setShowTeamQr] = useState(false);
@@ -65,6 +66,13 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
     void load();
   }, [load]);
 
+  /** El aviso de exito se quita solo; el de error se queda hasta que lo cierren. */
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   /** Envia un cambio y refresca con lo que devuelve el servidor. */
   async function mutate(path: string, init: RequestInit) {
     setSaving(true);
@@ -77,6 +85,32 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
     }
     if (result.data) setSnapshot(result.data);
     return true;
+  }
+
+  /** Vacia el banco entero. Confirma con el numero, porque no hay vuelta atras. */
+  async function clearQuestionBank() {
+    const total = snapshot?.questions.length ?? 0;
+    const aviso =
+      `¿Borrar las ${total} preguntas del banco?\n\n` +
+      'Esto no se puede deshacer. Si quieres conservarlas, exporta el JSON antes de borrar.';
+    if (!confirm(aviso)) return;
+
+    setSaving(true);
+    setError(null);
+    const result = await api<{ removed: number; activity: ActivitySnapshot }>(`/api/activities/${code}/questions`, {
+      method: 'DELETE',
+      headers,
+    });
+    setSaving(false);
+    if (!result.ok || !result.data) {
+      setError(result.error ?? 'No se pudo vaciar el banco.');
+      return;
+    }
+    setSnapshot(result.data.activity);
+    setEditingId(null);
+    setOpenId(null);
+    setComposing(false);
+    setNotice(`Se borraron ${result.data.removed} preguntas.`);
   }
 
   /** Sube el lote y deja que la tarjeta muestre el error, que es donde se esta mirando. */
@@ -296,6 +330,18 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
               >
                 {jsonOpen ? 'Cerrar JSON' : 'JSON'}
               </Button>
+              {snapshot.questions.length > 0 ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon="trash"
+                  disabled={saving || live}
+                  title={live ? 'Termina la sesion en vivo para poder vaciar el banco.' : undefined}
+                  onClick={clearQuestionBank}
+                >
+                  Borrar todas
+                </Button>
+              ) : null}
               <Button variant="primary" size="sm" hard icon="plus" onClick={() => setComposing(true)}>
                 Agregar pregunta
               </Button>
@@ -379,6 +425,9 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
       {showQr ? <QrPoster url={url} code={code} onClose={() => setShowQr(false)} /> : null}
       {showTeamQr ? <TeamQrBoard teams={snapshot.teams} onClose={() => setShowTeamQr(false)} /> : null}
       {error ? <Toast message={error} onClose={() => setError(null)} /> : null}
+      {notice && !error ? (
+        <Toast message={notice} tone="success" onClose={() => setNotice(null)} />
+      ) : null}
     </>
   );
 }
