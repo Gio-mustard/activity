@@ -42,8 +42,8 @@ export function Card({
 
 export function SectionTitle({ icon, children, action }: { icon?: UiIconName; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-space-md flex items-center justify-between gap-space-sm">
-      <h2 className="flex items-center gap-2 text-headline-sm sm:text-headline-md">
+    <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm">
+      <h2 className="flex min-w-0 items-center gap-2 text-headline-sm sm:text-headline-md">
         {icon ? <Icon name={icon} className="h-5 w-5 shrink-0 text-primary" /> : null}
         {children}
       </h2>
