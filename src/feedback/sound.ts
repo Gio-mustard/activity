@@ -3,9 +3,9 @@
 /**
  * CANAL DE SONIDO — cableado completo, solo faltan los archivos.
  *
- * Todo lo que muerde ya esta resuelto: la precarga, el desbloqueo por gesto
- * y la mezcla. Para que el canal empiece a sonar basta con dejar los archivos
- * en `public/sounds/` y nombrarlos en SOUND_FILES; no hace
+ * Todo lo que muerde ya esta resuelto: la precarga, el desbloqueo por gesto,
+ * el silenciador y la mezcla. Para que el canal empiece a sonar basta con
+ * dejar los archivos en `public/sounds/` y nombrarlos en SOUND_FILES; no hace
  * falta uno por momento ni volver a tocar este archivo.
  *
  *     export const SOUND_FILES = {
@@ -21,6 +21,7 @@
  * fondo; `buzz` y `correct` son los que de verdad aportan.
  */
 import type { FeedbackChannel, FeedbackEvent, FeedbackOptions } from './events';
+import { isMuted } from './settings';
 
 /** Ruta del sonido de cada momento. Vacio = canal mudo y sin descargas. */
 export const SOUND_FILES: Partial<Record<FeedbackEvent, string>> = {};
@@ -83,6 +84,7 @@ export function createSoundChannel(): FeedbackChannel {
     },
 
     play(event: FeedbackEvent, _options?: FeedbackOptions) {
+      if (isMuted()) return;
       const audio = pista(event);
       if (!audio) return;
       // Rebobinar permite repetir el mismo efecto en rondas seguidas.

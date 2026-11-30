@@ -349,6 +349,18 @@ export const UI_ICONS = {
     shapes: [p('M12 4v11.5'), p('M7.5 11l4.5 4.5 4.5-4.5'), p('M4.5 17v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V17')],
   },
   send: { label: 'Enviar', shapes: [p('M21 3L10.5 13.5M21 3l-6.8 18-3.7-7.5L3 10l18-7z')] },
+  volume: {
+    label: 'Con sonido',
+    shapes: [
+      p('M3.5 9.5h3.5L12 5.5v13L7 14.5H3.5z'),
+      p('M15.8 9.2a4 4 0 0 1 0 5.6'),
+      p('M18.6 6.4a8 8 0 0 1 0 11.2'),
+    ],
+  },
+  volumeOff: {
+    label: 'Sin sonido',
+    shapes: [p('M3.5 9.5h3.5L12 5.5v13L7 14.5H3.5z'), p('M16 9.5l5 5'), p('M21 9.5l-5 5')],
+  },
 } as const satisfies Record<string, IconDef>;
 
 export type UiIconName = keyof typeof UI_ICONS;

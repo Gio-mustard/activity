@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { FEEDBACK_EVENTS, type FeedbackEvent } from '../src/feedback/events';
 import { HAPTIC_PATTERNS, createHapticsChannel, hapticsSupported } from '../src/feedback/haptics';
 import { SOUND_FILES, SOUND_VOLUME } from '../src/feedback/sound';
+import { isMuted, loadMuted, setMuted, subscribeMuted } from '../src/feedback/settings';
 
 const MOMENTOS = Object.keys(FEEDBACK_EVENTS) as FeedbackEvent[];
 
@@ -49,6 +50,34 @@ describe('vibracion sin soporte', () => {
   });
 });
 
+describe('silenciador', () => {
+  it('empieza encendido', () => {
+    assert.equal(loadMuted(), false);
+    assert.equal(isMuted(), false);
+  });
+
+  it('sobrevive sin localStorage, como Safari en privado', () => {
+    // En node no existe `localStorage`: si no estuviera atrapado, esto lanza.
+    setMuted(true);
+    assert.equal(isMuted(), true);
+    setMuted(false);
+    assert.equal(isMuted(), false);
+  });
+
+  it('avisa a quien este suscrito y permite darse de baja', () => {
+    let avisos = 0;
+    const baja = subscribeMuted(() => {
+      avisos += 1;
+    });
+    setMuted(true);
+    setMuted(false);
+    assert.equal(avisos, 2);
+    baja();
+    setMuted(true);
+    assert.equal(avisos, 2);
+    setMuted(false);
+  });
+});
 
 describe('el canal haptico espera al gesto', () => {
   /*
@@ -98,6 +127,17 @@ describe('el canal haptico espera al gesto', () => {
       canal.unlock?.();
       canal.play('buzz');
       assert.deepEqual(vibras, [HAPTIC_PATTERNS.buzz]);
+    });
+  });
+
+  it('no vibra si esta silenciado, aunque haya habido toque', () => {
+    conNavegador((vibras) => {
+      const canal = createHapticsChannel();
+      canal.unlock?.();
+      setMuted(true);
+      canal.play('buzz');
+      setMuted(false);
+      assert.deepEqual(vibras, []);
     });
   });
 

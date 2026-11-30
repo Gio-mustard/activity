@@ -15,6 +15,7 @@
  *   resuelve el desbloqueo del provider, igual que con el audio.
  */
 import type { FeedbackChannel, FeedbackEvent, FeedbackOptions } from './events';
+import { isMuted } from './settings';
 
 /**
  * Patron de vibracion por momento, en milisegundos.
@@ -56,7 +57,7 @@ export function createHapticsChannel(): FeedbackChannel {
     },
 
     play(event: FeedbackEvent, _options?: FeedbackOptions) {
-      if (!conGesto) return;
+      if (!conGesto || isMuted()) return;
       const patron = HAPTIC_PATTERNS[event];
       if (patron === undefined || !hapticsSupported()) return;
       navigator.vibrate(patron);

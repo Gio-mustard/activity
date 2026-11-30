@@ -78,7 +78,7 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
   });
   const [actionError, setActionError] = useState<string | null>(null);
   const [pressed, setPressed] = useState(false);
-  const { play } = useFeedback();
+  const { play, muted, toggleMuted } = useFeedback();
   const pantalla = useRef<HTMLElement>(null);
 
   /*
@@ -198,6 +198,27 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
           <p className="font-mono text-label-sm text-on-surface-variant">SALA-{state.code}</p>
         </div>
         {state.status === 'live' ? <LiveBadge /> : <Pill>{state.status === 'finished' ? 'Fin' : 'Espera'}</Pill>}
+        {/*
+          Silenciador del alumno. Apaga el sonido y la vibracion de SU
+          telefono, no los del salon: con treinta aparatos juntos, el que
+          quiera jugar callado tiene que poder hacerlo sin pedir permiso.
+          El confeti no se toca, que no hace ruido.
+        */}
+        <button
+          type="button"
+          onClick={toggleMuted}
+          aria-pressed={muted}
+          title={muted ? 'Activar sonido y vibracion' : 'Silenciar sonido y vibracion'}
+          className={cx(
+            'grid h-9 w-9 shrink-0 place-items-center rounded-md border-[1.5px] transition-colors',
+            muted
+              ? 'border-outline-variant bg-surface-container text-on-surface-variant'
+              : 'border-outline-variant bg-surface-lowest text-on-surface',
+          )}
+        >
+          <Icon name={muted ? 'volumeOff' : 'volume'} className="h-4.5 w-4.5" />
+          <span className="sr-only">{muted ? 'Sonido apagado' : 'Sonido encendido'}</span>
+        </button>
         <span
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
           style={{ backgroundColor: color.soft, color: color.hex }}
