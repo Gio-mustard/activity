@@ -11,7 +11,8 @@
  * - Safari en iOS no implementa `navigator.vibrate`. En iPhone este canal
  *   queda mudo por mucho que se afine el patron; el feedback que llega a
  *   todos los aparatos es el visual.
- * - Android exige que la pagina haya recibido un toque antes de vibrar.
+ * - Android exige que la pagina haya recibido un toque antes de vibrar. Lo
+ *   resuelve el desbloqueo del provider, igual que con el audio.
  */
 import type { FeedbackChannel, FeedbackEvent, FeedbackOptions } from './events';
 
@@ -38,11 +39,24 @@ export function hapticsSupported(): boolean {
 }
 
 export function createHapticsChannel(): FeedbackChannel {
+  /*
+   * El navegador no deja vibrar hasta que el usuario toca la pagina, y si se
+   * intenta antes escribe un error en la consola. Esperar al gesto no quita
+   * nada (esa vibracion no iba a ocurrir de todos modos) y deja limpia la
+   * consola del proyector, donde nadie toca nunca.
+   */
+  let conGesto = false;
+
   return {
     name: 'haptics',
     ready: Object.keys(HAPTIC_PATTERNS).length > 0,
 
+    unlock() {
+      conGesto = true;
+    },
+
     play(event: FeedbackEvent, _options?: FeedbackOptions) {
+      if (!conGesto) return;
       const patron = HAPTIC_PATTERNS[event];
       if (patron === undefined || !hapticsSupported()) return;
       navigator.vibrate(patron);

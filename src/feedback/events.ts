@@ -41,6 +41,14 @@ export interface FeedbackChannel {
    */
   readonly ready: boolean;
   play(event: FeedbackEvent, options?: FeedbackOptions): void;
+  /**
+   * Se llama una sola vez, en el primer toque del usuario en la pagina.
+   *
+   * Existe por el audio: ningun navegador deja sonar nada hasta que hay un
+   * gesto, y ese gesto hay que aprovecharlo aunque todavia no toque sonar.
+   * Un canal que no lo necesite simplemente no lo implementa.
+   */
+  unlock?(): void;
   /** Libera lo que haya reservado (nodos, timers, contextos de audio). */
   dispose?(): void;
 }

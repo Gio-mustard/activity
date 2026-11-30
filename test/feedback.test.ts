@@ -8,7 +8,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { FEEDBACK_EVENTS, type FeedbackEvent } from '../src/feedback/events';
-import { HAPTIC_PATTERNS, hapticsSupported } from '../src/feedback/haptics';
+import { HAPTIC_PATTERNS, createHapticsChannel, hapticsSupported } from '../src/feedback/haptics';
+import { SOUND_FILES, SOUND_VOLUME } from '../src/feedback/sound';
 
 const MOMENTOS = Object.keys(FEEDBACK_EVENTS) as FeedbackEvent[];
 
@@ -32,8 +33,80 @@ describe('catalogo de momentos', () => {
   });
 });
 
+describe('canal de sonido', () => {
+  it('arranca sin archivos, asi que el provider lo salta', () => {
+    assert.deepEqual(Object.keys(SOUND_FILES), []);
+  });
+
+  it('sale con el volumen bajo, por el salon lleno', () => {
+    assert.ok(SOUND_VOLUME > 0 && SOUND_VOLUME <= 0.5);
+  });
+});
+
 describe('vibracion sin soporte', () => {
   it('se reconoce que este entorno no vibra, como iOS', () => {
     assert.equal(hapticsSupported(), false);
+  });
+});
+
+
+describe('el canal haptico espera al gesto', () => {
+  /*
+   * Finge un telefono que si sabe vibrar y anota lo que le piden.
+   *
+   * Hace falta `defineProperty` y no una asignacion: node ya trae su propio
+   * `navigator` como getter, asi que `globalThis.navigator = ...` no hace
+   * nada y la prueba pasaria sin probar nada.
+   */
+  function conNavegador(prueba: (vibras: (number | number[])[]) => void) {
+    const vibras: (number | number[])[] = [];
+    const previo = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        vibrate: (p: number | number[]) => {
+          vibras.push(p);
+          return true;
+        },
+      },
+    });
+    try {
+      prueba(vibras);
+    } finally {
+      if (previo) Object.defineProperty(globalThis, 'navigator', previo);
+      else Reflect.deleteProperty(globalThis, 'navigator');
+    }
+  }
+
+  it('el doble de navegador si llega al canal', () => {
+    conNavegador(() => {
+      assert.equal(hapticsSupported(), true);
+    });
+  });
+
+  it('no vibra antes del primer toque', () => {
+    conNavegador((vibras) => {
+      const canal = createHapticsChannel();
+      canal.play('buzz');
+      assert.deepEqual(vibras, []);
+    });
+  });
+
+  it('vibra en cuanto hubo toque', () => {
+    conNavegador((vibras) => {
+      const canal = createHapticsChannel();
+      canal.unlock?.();
+      canal.play('buzz');
+      assert.deepEqual(vibras, [HAPTIC_PATTERNS.buzz]);
+    });
+  });
+
+  it('ignora un momento sin patron en lugar de vibrar cualquier cosa', () => {
+    conNavegador((vibras) => {
+      const canal = createHapticsChannel();
+      canal.unlock?.();
+      canal.play('noExiste' as never);
+      assert.deepEqual(vibras, []);
+    });
   });
 });

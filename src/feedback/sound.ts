@@ -1,36 +1,103 @@
 'use client';
 
 /**
- * CANAL DE SONIDO — preparado, todavia mudo.
+ * CANAL DE SONIDO — cableado completo, solo faltan los archivos.
  *
- * La tuberia esta puesta: el canal existe, recibe los momentos y el provider
- * ya lo recorre. Lo unico que falta son los sonidos, y por eso `ready` es
- * false y `play` no hace nada: un canal vacio no debe fingir que suena.
+ * Todo lo que muerde ya esta resuelto: la precarga, el desbloqueo por gesto
+ * y la mezcla. Para que el canal empiece a sonar basta con dejar los archivos
+ * en `public/sounds/` y nombrarlos en SOUND_FILES; no hace
+ * falta uno por momento ni volver a tocar este archivo.
  *
- * PARA IMPLEMENTARLO
- * 1. Dejar los archivos en `public/sounds/` (ogg o mp3, cortos, normalizados).
- * 2. Apuntarlos en SOUND_FILES; no hace falta uno por momento.
- * 3. En `play`, reproducir el archivo del momento recibido.
- * 4. Poner `ready` en true cuando SOUND_FILES deje de estar vacio.
+ *     export const SOUND_FILES = {
+ *       buzz: '/sounds/buzz.ogg',
+ *       correct: '/sounds/correct.ogg',
+ *     };
  *
- * Dos cosas a tener en cuenta al hacerlo, porque muerden:
- * - Los navegadores no dejan sonar nada hasta que el usuario toca la pagina.
- *   El primer toque del alumno (unirse, o el propio pulsador) es el momento
- *   de desbloquear el audio.
- * - En clase hay treinta telefonos juntos: conviene que el docente pueda
- *   apagarlo, y que el volumen por omision sea bajo.
+ * `ready` se calcula solo a partir de ese mapa, asi que mientras este vacio
+ * el provider salta el canal entero y no se descarga nada.
+ *
+ * Al elegir los sonidos: cortos (menos de un segundo), normalizados y pocos.
+ * En una clase de preguntas, siete efectos distintos se vuelven ruido de
+ * fondo; `buzz` y `correct` son los que de verdad aportan.
  */
-import type { FeedbackChannel, FeedbackEvent } from './events';
+import type { FeedbackChannel, FeedbackEvent, FeedbackOptions } from './events';
 
-/** Ruta del sonido de cada momento. Vacio = canal mudo. */
+/** Ruta del sonido de cada momento. Vacio = canal mudo y sin descargas. */
 export const SOUND_FILES: Partial<Record<FeedbackEvent, string>> = {};
 
+/**
+ * Volumen de salida.
+ *
+ * Bajo a proposito: son treinta telefonos en el mismo salon, y el sonido
+ * esta para acompañar al docente, no para taparlo.
+ */
+export const SOUND_VOLUME = 0.35;
+
 export function createSoundChannel(): FeedbackChannel {
+  const pistas = new Map<FeedbackEvent, HTMLAudioElement>();
+  let desbloqueado = false;
+
+  /** Crea el elemento de un momento la primera vez que hace falta. */
+  function pista(event: FeedbackEvent): HTMLAudioElement | null {
+    const ruta = SOUND_FILES[event];
+    if (!ruta) return null;
+
+    const guardada = pistas.get(event);
+    if (guardada) return guardada;
+
+    const audio = new Audio(ruta);
+    audio.preload = 'auto';
+    audio.volume = SOUND_VOLUME;
+    pistas.set(event, audio);
+    return audio;
+  }
+
   return {
     name: 'sound',
     ready: Object.keys(SOUND_FILES).length > 0,
-    play() {
-      /* Sin sonidos todavia: ver la nota de arriba. */
+
+    /*
+     * El primer toque del alumno (unirse, o el propio pulsador) es la unica
+     * oportunidad de dejar el audio listo. Se reproduce cada pista en silencio
+     * y se rebobina: el navegador cuenta eso como "sono durante un gesto" y
+     * deja de bloquear las siguientes.
+     */
+    unlock() {
+      if (desbloqueado) return;
+      desbloqueado = true;
+      for (const event of Object.keys(SOUND_FILES) as FeedbackEvent[]) {
+        const audio = pista(event);
+        if (!audio) continue;
+        audio.muted = true;
+        void audio
+          .play()
+          .then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+          })
+          .catch(() => {
+            audio.muted = false;
+          });
+      }
+    },
+
+    play(event: FeedbackEvent, _options?: FeedbackOptions) {
+      const audio = pista(event);
+      if (!audio) return;
+      // Rebobinar permite repetir el mismo efecto en rondas seguidas.
+      audio.currentTime = 0;
+      void audio.play().catch(() => {
+        /* sin gesto previo o pestaña en segundo plano: no es un error */
+      });
+    },
+
+    dispose() {
+      for (const audio of pistas.values()) {
+        audio.pause();
+        audio.src = '';
+      }
+      pistas.clear();
     },
   };
 }
