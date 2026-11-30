@@ -17,7 +17,7 @@ import { teamColor } from '@/lib/teams';
 import { clearIdentity, identityIsPersistent, loadIdentity } from '@/lib/client';
 import { formatClock, formatReaction } from '@/controllers/rules';
 import { useLiveRoom } from '@/realtime/useLiveRoom';
-import { useFeedback } from '@/feedback';
+import { useFeedback, useRoomFeedback } from '@/feedback';
 import { CountdownBar } from '@/views/components/Countdown';
 import { Button, Card, LiveBadge, Pill, Toast, cx } from '@/views/components/ui';
 import type { ParticipantIdentity, RoundPhase } from '@/lib/types';
@@ -80,8 +80,13 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
   const [pressed, setPressed] = useState(false);
   const { play } = useFeedback();
   const pantalla = useRef<HTMLElement>(null);
-  /** Ultima ronda ya festejada, para no repetir el confeti en cada repintado. */
-  const yaCelebrado = useRef<string | null>(null);
+
+  /*
+   * Los momentos que salen de un cambio de estado (empieza la pregunta, su
+   * equipo toma la palabra, acierta, falla, se acaba el tiempo) los detecta
+   * el modulo de feedback. Aqui solo se dice quien mira y que sacudir.
+   */
+  useRoomFeedback({ state, teamId: identity.teamId, target: pantalla.current });
 
   const team = state?.teams.find((t) => t.id === identity.teamId) ?? null;
   const question = state?.question ?? null;
@@ -92,28 +97,17 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
 
   const press = useCallback(async () => {
     if (!canBuzz) return;
+    /*
+     * Antes de la red, no despues: el acuse del servidor tarda lo que tarde
+     * el wifi del salon, y una vibracion que llega tarde se siente como un
+     * error de la app en vez de como la respuesta a su propio dedo.
+     */
+    play('buzz');
     setPressed(true);
     setTimeout(() => setPressed(false), 400);
     const result = await buzz();
     if (!result.ok) setActionError(result.error);
-  }, [buzz, canBuzz]);
-
-  /*
-   * Festejo y consuelo.
-   *
-   * Se dispara con `lastOutcome`, que viene del servidor, y no con el delta:
-   * una pregunta con penalizacion en cero deja delta 0 al fallar, que es
-   * indistinguible de no haber jugado. La clave incluye el numero de ronda
-   * para que el confeti salga una vez y no en cada tick del cronometro.
-   */
-  const outcome = team?.lastOutcome ?? null;
-  useEffect(() => {
-    if (!outcome || !state) return;
-    const ronda = `${state.questionIndex}:${outcome}`;
-    if (yaCelebrado.current === ronda) return;
-    yaCelebrado.current = ronda;
-    play(outcome, { target: pantalla.current });
-  }, [outcome, state, play]);
+  }, [buzz, canBuzz, play]);
 
   // Enter / barra espaciadora en escritorio.
   useEffect(() => {

@@ -15,10 +15,21 @@ import { teamColor } from '@/lib/teams';
 import { formatReaction, placeLabel } from '@/controllers/rules';
 import { sortedTeams } from '@/views/components/Scoreboard';
 import { useLiveRoom } from '@/realtime/useLiveRoom';
+import { useRoomFeedback } from '@/feedback';
 import type { TeamView } from '@/lib/types';
 
 export function ScreenView({ code }: { code: string }) {
   const { state, status, clock } = useLiveRoom({ code, role: 'screen' });
+
+  /*
+   * El proyector solo observa los momentos de SALA: arranca la pregunta, se
+   * acaba el tiempo, aparece el podio. No tiene equipo, asi que no festeja ni
+   * se sacude; eso es cosa de cada telefono.
+   *
+   * Va antes del return de abajo porque es un hook: si se saltara mientras la
+   * sala conecta, React perderia el orden.
+   */
+  useRoomFeedback({ state });
 
   if (!state) {
     return (
