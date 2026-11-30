@@ -11,6 +11,7 @@ import { FEEDBACK_EVENTS, type FeedbackEvent } from '../src/feedback/events';
 import { HAPTIC_PATTERNS, createHapticsChannel, hapticsSupported } from '../src/feedback/haptics';
 import { SOUND_FILES, SOUND_VOLUME } from '../src/feedback/sound';
 import { isMuted, loadMuted, setMuted, subscribeMuted } from '../src/feedback/settings';
+import { watchFloorClock, type FloorWatch } from '../src/feedback/useRoomFeedback';
 
 const MOMENTOS = Object.keys(FEEDBACK_EVENTS) as FeedbackEvent[];
 
@@ -195,6 +196,17 @@ describe('el canal haptico espera al gesto', () => {
     });
   });
 
+  it('vibra el patron del tiempo de hablar, distinto al de la pregunta', () => {
+    conNavegador((vibras) => {
+      const canal = createHapticsChannel();
+      canal.unlock?.();
+      canal.play('floorTimeUp');
+      canal.play('timeUp');
+      assert.equal(vibras.length, 2);
+      assert.notDeepEqual(vibras[0], vibras[1], 'se tienen que poder distinguir en la mano');
+    });
+  });
+
   it('ignora un momento sin patron en lugar de vibrar cualquier cosa', () => {
     conNavegador((vibras) => {
       const canal = createHapticsChannel();
@@ -202,5 +214,52 @@ describe('el canal haptico espera al gesto', () => {
       canal.play('noExiste' as never);
       assert.deepEqual(vibras, []);
     });
+  });
+});
+
+
+describe('aviso de que se acaba el tiempo de hablar', () => {
+  const NADA: FloorWatch = { corriendo: null, avisado: null };
+
+  /** Pasa una serie de lecturas del cronometro y cuenta los avisos. */
+  function correr(lecturas: (number | null)[], clave: string | null = '0:pepe') {
+    let visto: FloorWatch = NADA;
+    let avisos = 0;
+    for (const restante of lecturas) {
+      const paso = watchFloorClock(visto, clave, restante);
+      visto = { corriendo: paso.corriendo, avisado: paso.avisado };
+      if (paso.avisar) avisos += 1;
+    }
+    return { avisos, visto };
+  }
+
+  it('no avisa a quien llega con el cronometro ya en cero', () => {
+    // Alta tarde o reconexion: llega la fotografia con el cero puesto, pero
+    // ese tiempo se acabo sin el y no hay nada que avisarle.
+    assert.equal(correr([0, 0, 0]).avisos, 0);
+  });
+
+  it('avisa una sola vez cuando el tiempo se consume delante', () => {
+    assert.equal(correr([5000, 2000, 400, 0, 0, 0]).avisos, 1);
+  });
+
+  it('vuelve a avisar si el cronometro vuelve a correr', () => {
+    // Pasa al relanzar la pregunta con el mismo alumno pidiendo la palabra: el
+    // cronometro arranca de nuevo, y cuando se acabe hay que avisar otra vez.
+    assert.equal(correr([3000, 0, 0, 15000, 4000, 0, 0]).avisos, 2);
+  });
+
+  it('se calla cuando la palabra es de otro equipo', () => {
+    // El hook manda clave null cuando el piso no es del espectador.
+    assert.equal(correr([3000, 0, 0], null).avisos, 0);
+  });
+
+  it('no arrastra el aviso al turno siguiente', () => {
+    const mio = correr([3000, 0]);
+    assert.equal(mio.avisos, 1);
+    // Otro equipo toma la palabra y su cronometro ya se ve en cero: ese no se
+    // vio corriendo, asi que no se avisa.
+    const otro = watchFloorClock(mio.visto, '0:ana', 0);
+    assert.equal(otro.avisar, false);
   });
 });

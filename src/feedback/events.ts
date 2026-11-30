@@ -9,6 +9,7 @@ export const FEEDBACK_EVENTS = {
   questionStart: 'Arranca el cronometro de una pregunta',
   buzz: 'El alumno pulsa su boton',
   floor: 'Su equipo toma la palabra',
+  floorTimeUp: 'Se acaba el tiempo de hablar de su equipo',
   correct: 'Su equipo acerto',
   incorrect: 'Su equipo fallo',
   timeUp: 'Se acabo el tiempo de la pregunta',

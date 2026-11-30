@@ -86,7 +86,7 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
    * equipo toma la palabra, acierta, falla, se acaba el tiempo) los detecta
    * el modulo de feedback. Aqui solo se dice quien mira y que sacudir.
    */
-  useRoomFeedback({ state, teamId: identity.teamId, target: pantalla.current });
+  useRoomFeedback({ state, teamId: identity.teamId, target: pantalla.current, floorMs: clock.floorMs });
 
   const team = state?.teams.find((t) => t.id === identity.teamId) ?? null;
   const question = state?.question ?? null;

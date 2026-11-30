@@ -28,6 +28,7 @@ export const HAPTIC_PATTERNS: Partial<Record<FeedbackEvent, number | number[]>> 
   questionStart: 25,
   buzz: 20,
   floor: [0, 40, 60, 40],
+  floorTimeUp: [0, 60, 50, 60],
   correct: [0, 30, 50, 30, 50, 70],
   incorrect: 160,
   timeUp: [0, 80, 60, 80],

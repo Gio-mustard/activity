@@ -39,6 +39,7 @@ cronometro.
 | `questionStart` | `useRoomFeedback`, al pasar la fase a `running`. |
 | `timeUp` | `useRoomFeedback`, cuando el reloj llega a cero en `running`. |
 | `floor` | `useRoomFeedback`, cuando el equipo del espectador toma la palabra. |
+| `floorTimeUp` | `useRoomFeedback`, cuando se acaba el tiempo de hablar de su equipo. |
 | `correct` / `incorrect` | `useRoomFeedback`, con `team.lastOutcome`. |
 | `podium` | `useRoomFeedback`, al volverse visible el podio. |
 | `buzz` | `BuzzerScreen`, en el propio gesto, antes de la red. |
@@ -54,10 +55,36 @@ la app, no como la respuesta al dedo del alumno.
 - **`ScreenView`** (el proyector) recibe solo los de sala: `questionStart`,
   `timeUp` y `podium`.
 
+`floorTimeUp` es a proposito solo del equipo que tiene la palabra. Es el unico
+a quien le toca callarse, y treinta telefonos vibrando cada vez que un equipo
+se pasa de tiempo seria ruido en lugar de aviso; en el proyector el conteo ya
+esta a la vista de todos.
+
 Queda por decidir si el sonido debe salir por la bocina del salon en lugar de
 por treinta telefonos. Si se opta por eso, el cambio es quitar la llamada a
 `useRoomFeedback` del pulsador o darle canales distintos segun el rol; no hay
 que tocar los momentos.
+
+## Los dos relojes
+
+`timeUp` y `floorTimeUp` no se detectan igual, y la diferencia no es un
+capricho:
+
+- El de la **pregunta** se lee de `state.timer.remainingMs`, verdad del
+  servidor. Al agotarse, el servidor revela en el mismo instante y difunde una
+  fotografia nueva, asi que el cero siempre llega en el estado.
+- El de **hablar** se lee del reloj de `useLiveRoom`, que el hook recibe en
+  `floorMs`. Al agotarse, el servidor NO cambia de fase: espera el veredicto
+  del docente. Como no hay cambio de estado no difunde fotografia, manda un
+  tick y se calla, de modo que `state.floor.remainingMs` se queda con el valor
+  de la fotografia anterior y nunca se ve el cero ahi.
+
+La decision de avisar vive en `watchFloorClock`, aparte del efecto y sin
+React, porque es la parte que puede estar mal: no avisar a quien llega con el
+cronometro ya en cero, avisar una sola vez, y rearmarse cuando el cronometro
+vuelve a correr (relanzar la pregunta con el mismo alumno pidiendo la palabra).
+El boton "Tiempo rebote" de la consola no es ese caso: manda `timer:add` y
+alarga la pregunta, no el turno de hablar.
 
 ## Falta para que suene
 
