@@ -76,6 +76,12 @@ privada `setItem` lanza. Apaga **sonido y vibracion**, no el confeti: lo que
 molesta en un salon lleno es el ruido, y el canal visual es el unico que llega
 a todos los aparatos. El boton vive en el encabezado del pulsador.
 
+Al montar, el provider llama a `loadMuted()`, que **avisa a los suscriptores**
+si lo guardado no coincide con lo que hay en memoria. Ese aviso no es un
+detalle: el primer render dice "con sonido" en los dos lados, porque el
+servidor no tiene `localStorage`, y `useSyncExternalStore` solo vuelve a
+consultar cuando la suscripcion avisa.
+
 ## Relacion con las otras capas
 
 - **views** es quien la usa: envuelve la app en `FeedbackProvider` y llama a
@@ -93,7 +99,7 @@ Implementar `FeedbackChannel` y sumarlo en `FeedbackProvider`. Mientras
 estorbar. Si necesita un gesto del usuario para arrancar, que implemente
 `unlock()`; el provider lo llama en el primer toque de la pagina.
 
-## Dos cosas aprendidas que conviene no reaprender
+## Tres cosas aprendidas que conviene no reaprender
 
 - Safari en iOS no soporta `navigator.vibrate`. En iPhone el canal haptico no
   hara nada por bien que se afinen los patrones; el visual es el unico que
@@ -102,3 +108,8 @@ estorbar. Si necesita un gesto del usuario para arrancar, que implemente
   Por eso el provider escucha el primer `pointerdown` de la sesion, en fase de
   captura, y avisa a los canales: si se esperara al primer efecto, ese se
   perderia siempre.
+- Guardar una preferencia no es lo mismo que mostrarla. `loadMuted()` cambiaba
+  el valor sin avisar, asi que el silencio se aplicaba de verdad pero el boton
+  seguia diciendo "Sonido encendido", y hacian falta dos toques para volver a
+  oir. Un estado que se lee fuera de React tiene que avisar siempre que cambie,
+  tambien cuando el cambio viene de leer el disco.

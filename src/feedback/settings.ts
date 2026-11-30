@@ -21,12 +21,31 @@ const KEY = 'amai:feedback:muted';
 let silenciado = false;
 const oyentes = new Set<() => void>();
 
-/** Lee la preferencia guardada. Idempotente: el provider la llama al montar. */
+/** Repinta a quien este suscrito. */
+function avisar() {
+  for (const oyente of oyentes) oyente();
+}
+
+/**
+ * Lee la preferencia guardada. Idempotente: el provider la llama al montar.
+ *
+ * Avisa cuando lo leido no coincide con lo que hay en memoria. El primer
+ * render dice "con sonido" en los dos lados, porque el servidor no tiene
+ * `localStorage`, y `useSyncExternalStore` solo vuelve a consultar cuando la
+ * suscripcion avisa. Sin ese aviso el silencio guardado si se aplicaba, pero
+ * el boton se quedaba diciendo lo contrario: peor que no guardarlo, porque
+ * entonces hacen falta dos toques para volver a oir.
+ */
 export function loadMuted(): boolean {
+  let guardado = silenciado;
   try {
-    silenciado = localStorage.getItem(KEY) === '1';
+    guardado = localStorage.getItem(KEY) === '1';
   } catch {
     /* sin almacenamiento: queda el valor en memoria */
+  }
+  if (guardado !== silenciado) {
+    silenciado = guardado;
+    avisar();
   }
   return silenciado;
 }
@@ -42,7 +61,7 @@ export function setMuted(valor: boolean) {
   } catch {
     /* sin almacenamiento: dura lo que dure la pestaña */
   }
-  for (const oyente of oyentes) oyente();
+  avisar();
 }
 
 /** Avisa de los cambios. Devuelve la baja, como espera `useSyncExternalStore`. */

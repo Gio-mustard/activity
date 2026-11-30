@@ -77,6 +77,60 @@ describe('silenciador', () => {
     assert.equal(avisos, 2);
     setMuted(false);
   });
+
+  /*
+   * Finge el almacenamiento del navegador, que en node no existe.
+   *
+   * Igual que con `navigator`: `defineProperty` y no una asignacion, y una
+   * asercion dentro de la prueba de que el doble responde, para que no pueda
+   * pasar sin probar nada si algun dia node trae su propio `localStorage`.
+   */
+  function conAlmacenamiento(guardado: string | null, prueba: () => void) {
+    const previo = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const datos = new Map<string, string>();
+    if (guardado !== null) datos.set('amai:feedback:muted', guardado);
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (clave: string) => datos.get(clave) ?? null,
+        setItem: (clave: string, valor: string) => void datos.set(clave, valor),
+      },
+    });
+    try {
+      prueba();
+    } finally {
+      if (previo) Object.defineProperty(globalThis, 'localStorage', previo);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  }
+
+  it('repinta el boton cuando encuentra un silencio de otra visita', () => {
+    setMuted(false); // como el primer render, que no sabe de preferencias
+    conAlmacenamiento('1', () => {
+      assert.equal(localStorage.getItem('amai:feedback:muted'), '1', 'el doble responde');
+      let avisos = 0;
+      const baja = subscribeMuted(() => {
+        avisos += 1;
+      });
+      assert.equal(loadMuted(), true);
+      assert.equal(avisos, 1, 'sin aviso, useSyncExternalStore no vuelve a leer y el boton miente');
+      baja();
+    });
+    setMuted(false);
+  });
+
+  it('no repinta si lo guardado es lo que ya tenia', () => {
+    setMuted(false);
+    conAlmacenamiento('0', () => {
+      let avisos = 0;
+      const baja = subscribeMuted(() => {
+        avisos += 1;
+      });
+      assert.equal(loadMuted(), false);
+      assert.equal(avisos, 0, 'leer lo mismo no tiene que provocar un render');
+      baja();
+    });
+  });
 });
 
 describe('el canal haptico espera al gesto', () => {
