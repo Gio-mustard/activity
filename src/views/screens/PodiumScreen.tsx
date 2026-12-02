@@ -13,10 +13,10 @@ import { AdminTabs } from '@/views/components/adminNav';
 import { AppFooter, AppHeader, Page } from '@/views/components/brand';
 import { PodiumBoard } from '@/views/screens/ScreenView';
 import { Button, Card, EmptyState, Pill, SectionTitle, Toast, cx } from '@/views/components/ui';
-import { AvatarIcon, Icon } from '@/lib/icons';
+import { AvatarIcon } from '@/lib/icons';
 import { teamColor } from '@/lib/teams';
 import { formatReaction, placeLabel } from '@/controllers/rules';
-import { api, adminHeaders } from '@/lib/client';
+import { api } from '@/lib/client';
 import { useLiveRoom } from '@/realtime/useLiveRoom';
 import type { PodiumEntry, ScoreEventView } from '@/lib/types';
 
@@ -48,9 +48,10 @@ function PodiumBody({ code, adminCode }: { code: string; adminCode: string }) {
   }, [load]);
 
   // Cada cambio en vivo refresca el desglose.
+  const marcadores = state?.teams.map((t) => t.score).join(',') ?? null;
   useEffect(() => {
     if (state) void load();
-  }, [state?.teams.map((t) => t.score).join(','), load, state]);
+  }, [marcadores, load, state]);
 
   const finished = payload?.status === 'finished';
 

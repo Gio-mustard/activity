@@ -136,6 +136,53 @@ npm run typecheck
 npm run build
 ```
 
+```bash
+npm run lint
+```
+
+### Por qué oxlint y no ESLint
+
+`next lint` desapareció en Next 16, y el reemplazo natural —`eslint` con
+`eslint-config-next`— no arranca aquí: todo el stack de `typescript-eslint`
+corta la carga con *"does not support TS 7.0"*, y en este proyecto TypeScript
+es 7.0.2. No es un aviso que se pueda ignorar, es un `throw` al cargar el
+parser, así que ninguna configuración de ESLint lo rodea; el soporte para TS 7
+se sigue en
+[typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940).
+
+`oxlint` lee TypeScript por su cuenta, sin depender del paquete `typescript`,
+así que la versión del compilador le da igual. Es una sola dependencia, tarda
+milisegundos y trae portadas las familias de reglas que importan aquí:
+`eslint`, `typescript`, `react`, `react-hooks`, `nextjs`, `jsx-a11y`, `import`
+y `promise`. Revisa 87 archivos: `src/`, `server.ts`, `scripts/` y `test/`.
+
+`.oxlintrc.json` sube la categoría `correctness` a error —si el lint pasa, no
+hay nada de eso roto— y apaga, con motivo, las reglas que pelean con
+decisiones tomadas a propósito:
+
+| Regla | Por qué |
+|---|---|
+| `jsx-a11y/no-autofocus` | El campo del código se enfoca solo: en celular se entra a teclear el código, no a buscar dónde. |
+| `jsx-a11y/prefer-tag-over-role` | `role="status"` es ARIA correcto; cambiarlo por `<output>` movería el layout sin ganar nada. |
+| `react/set-state-in-effect` | Leer `localStorage` después de montar es obligatorio en Next: hacerlo durante el render rompe la hidratación. |
+| `react/refs`, `react/purity` | El reloj de `useLiveRoom` lee `tickRef.current` y `Date.now()` durante el render; así se interpola el cronómetro. |
+
+`jsx-a11y/label-has-associated-control` sí queda encendida, con `depth: 3`:
+sus dos hallazgos eran falsos: el `<label>` envuelve al input y el texto va en
+un `<span>` anidado que con la profundidad por omisión no alcanza a ver.
+
+`react/exhaustive-deps` queda en aviso y no en error: hoy marca tres cosas
+reales en el `useMemo` del reloj —`state` y los campos del ref no funcionan
+como dependencias— y conviene seguir viéndolas, no taparlas.
+
+Los `eslint-disable-next-line` que ya estaban en el código siguen valiendo:
+oxlint lee esos comentarios, con los nombres de regla de ESLint incluidos
+(se comprobó quitando el de `@next/next/no-img-element` en `Qr.tsx`, que
+entonces sí marca error).
+
+Si algún día `typescript-eslint` soporta TS 7, volver a ESLint es cambiar el
+script y traer `eslint-config-next`: las familias de reglas son las mismas.
+
 ---
 
 ## Despliegue en Render

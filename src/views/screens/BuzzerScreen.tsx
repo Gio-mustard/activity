@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { AvatarIcon, Icon } from '@/lib/icons';
 import { teamColor } from '@/lib/teams';
 import { clearIdentity, identityIsPersistent, loadIdentity } from '@/lib/client';
-import { formatClock, formatReaction } from '@/controllers/rules';
+import { formatClock } from '@/controllers/rules';
 import { useLiveRoom } from '@/realtime/useLiveRoom';
 import { useFeedback, useRoomFeedback } from '@/feedback';
 import { CountdownBar } from '@/views/components/Countdown';

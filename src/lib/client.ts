@@ -18,7 +18,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiR
   try {
     const response = await fetch(path, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      headers: { 'Content-Type': 'application/json', ...init.headers },
     });
     const payload = (await response.json()) as ApiResult<T>;
     if (!response.ok) return { ok: false, error: payload.error ?? `Error ${response.status}` };

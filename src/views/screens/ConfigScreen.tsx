@@ -77,7 +77,7 @@ function ConfigBody({ code, adminCode }: { code: string; adminCode: string }) {
   async function mutate(path: string, init: RequestInit) {
     setSaving(true);
     setError(null);
-    const result = await api<ActivitySnapshot>(path, { ...init, headers: { ...headers, ...(init.headers ?? {}) } });
+    const result = await api<ActivitySnapshot>(path, { ...init, headers: { ...headers, ...init.headers } });
     setSaving(false);
     if (!result.ok) {
       setError(result.error ?? 'No se pudo guardar.');
