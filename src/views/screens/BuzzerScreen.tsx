@@ -206,7 +206,22 @@ function BuzzerBody({ code, identity }: { code: string; identity: ParticipantIde
         */}
         <button
           type="button"
-          onClick={toggleMuted}
+          onClick={(event) => {
+            toggleMuted();
+            /*
+             * Con raton o dedo, el boton suelta el foco.
+             *
+             * Si se lo queda, el navegador le manda a el la siguiente tecla
+             * Enter: el atajo del pulsador deja de funcionar sin avisar, y
+             * peor, un toque mas silencia otra vez. El alumno cree estar
+             * pidiendo la palabra y lo que hace es apagarse el sonido.
+             *
+             * Con teclado no se toca el foco (`detail` vale 0 cuando el clic
+             * lo genero una tecla): a quien navega tabulando no se le puede
+             * mover el sitio, y ahi Enter en el boton es lo que se espera.
+             */
+            if (event.detail > 0) event.currentTarget.blur();
+          }}
           aria-pressed={muted}
           title={muted ? 'Activar sonido y vibracion' : 'Silenciar sonido y vibracion'}
           className={cx(

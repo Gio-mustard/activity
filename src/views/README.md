@@ -39,6 +39,13 @@ después se ensancha. El pulsador ocupa la pantalla completa en móvil; en
 escritorio el mismo botón responde a `Enter` y `Espacio`, y la interfaz lo dice,
 porque con el mouse se pierden décimas contra un pulgar.
 
+Ese atajo tiene una condición que no se ve: el manejador se aparta cuando el
+foco está en un `BUTTON`, para no activar dos cosas con una tecla. Así que un
+botón del encabezado que se quede con el foco tras un clic **apaga el atajo sin
+avisar**. El silenciador suelta el foco cuando el clic vino de un ratón o un
+dedo, y no lo toca cuando vino del teclado. Cualquier control nuevo que se
+pueda pulsar durante la ronda tiene que hacer lo mismo.
+
 **Cada audiencia recibe su propio estado.** La respuesta correcta solo cruza
 hacia la vista cuando quien pregunta es el administrador o cuando la pregunta ya
 se reveló. El proyector nunca la recibe antes de tiempo.
