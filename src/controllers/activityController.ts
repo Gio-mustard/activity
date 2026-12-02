@@ -420,7 +420,20 @@ export async function updateQuestion(activity: ActivityDoc, questionId: string, 
   return activity;
 }
 
+/**
+ * Borra una pregunta del banco.
+ *
+ * Se niega en vivo, igual que vaciar el banco. La ronda en curso apunta a una
+ * POSICION del banco, no a una pregunta: al quitar una de antes, todas las
+ * siguientes corren un lugar y la pantalla de los alumnos cambiaria de
+ * pregunta a media respuesta. Y si lo que se borra es la que se esta
+ * respondiendo, al agotarse el cronometro el motor se queda sin nada que
+ * revelar. Agregar y corregir si se pueden: no mueven a nadie de su sitio.
+ */
 export async function deleteQuestion(activity: ActivityDoc, questionId: string) {
+  if (activity.status === 'live') {
+    throw new ControllerError('No se puede borrar una pregunta con la sesion en vivo. Salta la pregunta o termina la sesion.', 409);
+  }
   const before = activity.questions.length;
   activity.questions = activity.questions.filter((q) => String(q._id) !== questionId);
   if (activity.questions.length === before) throw new ControllerError('Pregunta no encontrada.', 404);
@@ -447,8 +460,16 @@ export async function clearQuestions(activity: ActivityDoc) {
   return { removed };
 }
 
-/** Mueve una pregunta una posicion arriba (-1) o abajo (+1). */
+/**
+ * Mueve una pregunta una posicion arriba (-1) o abajo (+1).
+ *
+ * Se niega en vivo por lo mismo que borrar: la ronda va por posicion, y
+ * reordenar le cambia la pregunta debajo a quien esta respondiendo.
+ */
 export async function moveQuestion(activity: ActivityDoc, questionId: string, direction: -1 | 1) {
+  if (activity.status === 'live') {
+    throw new ControllerError('No se puede reordenar el banco con la sesion en vivo. Termina la sesion primero.', 409);
+  }
   const index = activity.questions.findIndex((q) => String(q._id) === questionId);
   if (index < 0) throw new ControllerError('Pregunta no encontrada.', 404);
   const target = index + direction;

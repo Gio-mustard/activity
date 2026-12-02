@@ -68,3 +68,8 @@ app/api/route.ts  ──llama──>   controllers/  ──>  models/
 Después de cada mutación HTTP que afecte una sala abierta, el handler llama a
 `notifyActivityChanged(code)` para que el motor relea y difunda: así, editar una
 pregunta desde Configuración se ve al instante en el proyector.
+
+Con la sesión en vivo, **borrar o reordenar** una pregunta se rechaza con 409:
+la ronda en curso apunta a una posición del banco, así que quitar o mover una
+le cambiaría la pregunta debajo a quien está respondiendo. Agregar y corregir
+sí se pueden.
