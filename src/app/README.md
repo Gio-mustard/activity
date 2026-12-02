@@ -66,8 +66,18 @@ app/api/route.ts  ──llama──>   controllers/  ──>  models/
 ```
 
 Después de cada mutación HTTP que afecte una sala abierta, el handler llama a
-`notifyActivityChanged(code)` para que el motor relea y difunda: así, editar una
-pregunta desde Configuración se ve al instante en el proyector.
+`notifyActivityChanged(code)` para que el motor relea y difunda: así, agregar o
+editar una pregunta desde Configuración se ve al instante en la consola y en el
+proyector.
+
+Ese aviso **no es una llamada directa**, y no puede serlo: las rutas y el motor
+en vivo corren en copias distintas del módulo, cada una con su propio mapa de
+salas en memoria. Va por `controllers/liveBridge.ts`, que lleva el registro de
+oyentes en un `Symbol.for` del proceso. Ahí está escrito el detalle, incluida la
+diferencia medida entre `npm start` (un proceso: funciona) y `npm run dev`
+(Next atiende las rutas en procesos aparte: no llega, hay que recargar la
+consola). Si agregas una ruta que cambie el banco o los equipos, llama al aviso
+igual; si la escribes y en desarrollo no ves el efecto, es esto y no tu código.
 
 Con la sesión en vivo, **borrar o reordenar** una pregunta se rechaza con 409:
 la ronda en curso apunta a una posición del banco, así que quitar o mover una

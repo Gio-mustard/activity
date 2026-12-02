@@ -195,3 +195,41 @@ describe('cierre', () => {
     assert.equal(podium[1].team.id, teamAId);
   });
 });
+
+
+describe('cambios por HTTP en una sala abierta', () => {
+  /*
+   * El caso que se reportaba: el docente agrega una pregunta con la sesion
+   * abierta y la consola seguia viendo el banco viejo.
+   *
+   * La pregunta se agrega sobre un documento APARTE, leido de la base, que es
+   * lo que hace una ruta. Asi se prueba que la sala REPLEYO, y no que los dos
+   * lados resultan compartir el mismo objeto en memoria.
+   *
+   * Lo que no se puede probar desde aqui es la causa de raiz: que Next carga
+   * su propia copia del modulo, con su mapa de salas vacio. En un solo proceso
+   * de pruebas hay una sola copia. Lo que esto fija es el cableado del puente;
+   * si alguien quita el `listenLive` de `setLiveHooks`, esta prueba falla.
+   */
+  it('una pregunta agregada desde HTTP llega a la sala', async () => {
+    const room = await mod.getRoom(code);
+    const antes = room.activity.questions.length;
+
+    const aparte = await activities.findByJoinCode(code);
+    assert.ok(aparte, 'la actividad sigue existiendo');
+    assert.notEqual(aparte, room.activity, 'tiene que ser otro documento, como en una ruta');
+    await activities.addQuestion(aparte, { type: 'open', prompt: 'Pregunta agregada a media clase' });
+
+    assert.equal(room.activity.questions.length, antes, 'sin el aviso la sala no la ve');
+
+    await mod.notifyActivityChanged(code);
+    assert.equal(room.activity.questions.length, antes + 1);
+    assert.equal(mod.buildState(room, { role: 'screen' }).totalQuestions, antes + 1);
+  });
+
+  it('un aviso de una sala que no esta en memoria no truena', async () => {
+    // Pasa todo el tiempo: se edita una actividad que nadie tiene abierta.
+    await mod.notifyActivityChanged('ZZZ-ZZZZ');
+    await mod.notifyRosterChanged('ZZZ-ZZZZ');
+  });
+});

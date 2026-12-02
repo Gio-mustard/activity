@@ -16,6 +16,7 @@ import { Team, type TeamDoc } from '@/models/Team';
 import { normalizeCode } from '@/lib/codes';
 import type { BuzzEntry, LiveStateView, RoundOutcome, RoundPhase, TeamView, Verdict } from '@/lib/types';
 import { ControllerError } from './activityController';
+import { listenLive, signalLive } from './liveBridge';
 import { toAdminQuestion, toPublicQuestion, toTeamView } from './presenters';
 import {
   canTeamBuzz,
@@ -93,10 +94,19 @@ const rooms = new Map<string, Room>();
 let onState: StateHook = () => {};
 let onTick: TickHook = () => {};
 
-/** La capa realtime registra aqui como difundir. */
+/**
+ * La capa realtime registra aqui como difundir.
+ *
+ * Quien llama a esto es, por definicion, la copia del modulo que sostiene las
+ * salas vivas, asi que es tambien la que se apunta a atender los avisos que
+ * llegan por HTTP. Ver `liveBridge.ts`: las rutas de Next cargan OTRA copia,
+ * con el mapa de salas vacio, y sin el puente sus avisos se perdian.
+ */
 export function setLiveHooks(hooks: { onState: StateHook; onTick: TickHook }) {
   onState = hooks.onState;
   onTick = hooks.onTick;
+  listenLive('activity', applyActivityChanged);
+  listenLive('roster', applyRosterChanged);
 }
 
 /* ================================================================
@@ -179,6 +189,10 @@ export async function refreshRoster(room: Room) {
 
 /** Punto de entrada desde HTTP: alguien se unio, avisa a la sala si esta viva. */
 export async function notifyRosterChanged(code: string) {
+  await signalLive('roster', code);
+}
+
+async function applyRosterChanged(code: string) {
   const room = peekRoom(code);
   if (!room) return;
   await refreshRoster(room);
@@ -827,8 +841,26 @@ export function buildState(room: Room, audience: Audience): LiveStateView {
 /**
  * La actividad cambio desde HTTP (se edito una pregunta o un equipo mientras
  * la sala estaba abierta): relee todo y vuelve a difundir.
+ *
+ * Va por el puente, porque quien llama es una ruta de Next y las salas viven
+ * en otra copia del modulo.
  */
 export async function notifyActivityChanged(code: string) {
+  await signalLive('activity', code);
+}
+
+/*
+ * Relee la actividad sin tocar la ronda en curso.
+ *
+ * `room.questionIndex`, `room.phase` y `room.podiumVisible` son del room, no
+ * del documento: `persistLive` los vuelve a escribir desde ahi, asi que
+ * cambiar el documento no pierde nada de la ronda.
+ *
+ * Si la lectura no devuelve nada se queda el documento viejo a proposito: que
+ * la actividad haya desaparecido no es razon para dejar la sala sin preguntas
+ * a mitad de clase.
+ */
+async function applyActivityChanged(code: string) {
   const room = peekRoom(code);
   if (!room) return;
   const fresh = await Activity.findById(room.activityId);
